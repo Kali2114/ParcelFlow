@@ -134,3 +134,71 @@ def list_shipments():
         shipments = cursor.fetchall()
     connection.close()
     return flask.render_template("shipments.html", shipments=shipments)
+
+
+def get_shipment_form_data():
+    form = flask.request.form
+    return (
+        form.get("receiver_first_name"),
+        form.get("receiver_last_name"),
+        form.get("receiver_phone_number").strip() or None,
+        form.get("receiver_street"),
+        form.get("receiver_postal_code"),
+        form.get("receiver_city"),
+        form.get("sender_id"),
+        form.get("destination_facility_id"),
+        form.get("origin_facility_id"),
+        form.get("weight_kg"),
+        form.get("cod").strip() or None,
+    )
+
+
+@app.route("/shipments/new", methods=["GET", "POST"])
+def add_shipment():
+    if flask.request.method == "POST":
+        data = get_shipment_form_data()
+        connection = get_connection()
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute("""SELECT MAX(tracking_number)
+                AS last_tracking FROM shipments""")
+                row = cursor.fetchone()
+                new_tracking_number = str(int(row["last_tracking"]) + 1)
+                cursor.execute(
+                    """INSERT INTO shipments (receiver_first_name,
+                                receiver_last_name, receiver_phone_number,
+                                receiver_street, receiver_postal_code, receiver_city,
+                                sender_id, destination_facility_id, origin_facility_id,
+                                weight_kg, cod, tracking_number, price)
+                                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
+                                (SELECT price FROM weight_tariffs WHERE %s BETWEEN
+                                weight_from AND weight_to))""",
+                    data + (new_tracking_number, data[9]),
+                )
+                connection.commit()
+                flask.flash(
+                    f"Shipment {new_tracking_number} successfully added", "success"
+                )
+        except pymysql.err.IntegrityError as e:
+            if e.args[0] == 1048:
+                flask.flash("Weight must be between 0.1 and 100 kg", "error")
+            else:
+                flask.flash("Could not add shipment", "error")
+        except pymysql.err.OperationalError as e:
+            if e.args[0] == 3819:
+                flask.flash("Weight must be between 0.1 and 100 kg", "error")
+            else:
+                flask.flash("Could not add shipment", "error")
+        finally:
+            connection.close()
+        return flask.redirect(flask.url_for("list_shipments"))
+    connection = get_connection()
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT customer_id, name from customers ORDER BY name")
+        customers = cursor.fetchall()
+        cursor.execute("""SELECT facility_id, name from facilities ORDER BY name""")
+        facilities = cursor.fetchall()
+    connection.close()
+    return flask.render_template(
+        "shipment_form.html", customers=customers, facilities=facilities
+    )
