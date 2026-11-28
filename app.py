@@ -55,15 +55,18 @@ def get_customer_form_data():
     )
 
 
-def save_customer(sql, params, success_message):
+def modify_customer(sql, params, success_message):
     connection = get_connection()
     try:
         with connection.cursor() as cursor:
             cursor.execute(sql, params)
         connection.commit()
         flask.flash(success_message, "success")
-    except pymysql.err.IntegrityError:
-        flask.flash("A customer with this email or NIP already exists", "error")
+    except pymysql.err.IntegrityError as e:
+        if e.args[0] == 1451:
+            flask.flash("Customer has shipment", "error")
+        else:
+            flask.flash("A customer with this email or NIP already exists", "error")
     except pymysql.err.OperationalError:
         flask.flash("Persons can't have a NIP, companies must have one", "error")
     finally:
@@ -73,7 +76,7 @@ def save_customer(sql, params, success_message):
 @app.route("/customers/new", methods=["GET", "POST"])
 def add_customer():
     if flask.request.method == "POST":
-        save_customer(
+        modify_customer(
             """INSERT INTO customers (name, customer_type, email,
             phone, nip, street, city, postal_code)
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s)""",
@@ -87,7 +90,7 @@ def add_customer():
 @app.route("/customers/<int:customer_id>/edit", methods=["GET", "POST"])
 def edit_customer(customer_id):
     if flask.request.method == "POST":
-        save_customer(
+        modify_customer(
             """UPDATE customers SET name = %s, customer_type = %s, email = %s,
             phone = %s, nip = %s, street = %s, city = %s, postal_code = %s
             WHERE customer_id = %s""",
@@ -104,3 +107,13 @@ def edit_customer(customer_id):
     if customer is None:
         flask.abort(404)
     return flask.render_template("customer_form.html", customer=customer)
+
+
+@app.route("/customers/<int:customer_id>/delete", methods=["POST"])
+def delete_customer(customer_id):
+    modify_customer(
+        "DELETE FROM customers WHERE customer_id = %s",
+        (customer_id,),
+        "Customer successfully deleted",
+    )
+    return flask.redirect(flask.url_for("list_customers"))
