@@ -117,3 +117,20 @@ def delete_customer(customer_id):
         "Customer successfully deleted",
     )
     return flask.redirect(flask.url_for("list_customers"))
+
+
+@app.route("/shipments")
+def list_shipments():
+    connection = get_connection()
+    with connection.cursor() as cursor:
+        cursor.execute("""SELECT s.shipment_id, s.tracking_number,
+        s.shipping_date, s.receiver_first_name, s.receiver_last_name,
+        s.weight_kg, s.price, s.cod,c.name AS sender_name,
+        o.name AS origin_name, d.name AS destination_name FROM shipments s
+        JOIN customers c ON s.sender_id = c.customer_id
+        JOIN facilities o ON s.origin_facility_id = o.facility_id
+        JOIN facilities d ON s.destination_facility_id = d.facility_id
+        ORDER BY s.shipping_date DESC""")
+        shipments = cursor.fetchall()
+    connection.close()
+    return flask.render_template("shipments.html", shipments=shipments)

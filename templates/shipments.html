@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Shipments{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>Shipments</h1>
+    <span class="count">{{ shipments|length }} total</span>
+</div>
+
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Tracking</th>
+                <th>Shipped</th>
+                <th>Sender</th>
+                <th>Route</th>
+                <th>Receiver</th>
+                <th class="right">Weight</th>
+                <th class="right">Price</th>
+                <th class="right">COD</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for s in shipments %}
+            <tr>
+                <td class="num">{{ s.shipment_id }}</td>
+                <td class="mono">{{ s.tracking_number }}</td>
+                <td class="num">{{ s.shipping_date.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td><strong>{{ s.sender_name }}</strong></td>
+                <td>
+                    <span class="badge badge-{{ 'hub' if s.origin_name.startswith('HUB_') else 'branch' }}">{{ s.origin_name }}</span>
+                    <span class="arrow">→</span>
+                    <span class="badge badge-{{ 'hub' if s.destination_name.startswith('HUB_') else 'branch' }}">{{ s.destination_name }}</span>
+                </td>
+                <td>{{ s.receiver_first_name }} {{ s.receiver_last_name }}</td>
+                <td class="num right">{{ s.weight_kg }} kg</td>
+                <td class="num right">{{ s.price }} zł</td>
+                <td class="num right">{{ (s.cod ~ ' zł') if s.cod is not none else '—' }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="9" class="empty">No shipments yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
