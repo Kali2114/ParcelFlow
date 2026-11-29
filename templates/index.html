@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <h1>ParcelFlow</h1>
+    <p>Parcel tracking for a courier network: customers, shipments, hubs and branches, truck trips and claims.</p>
+</section>
+
+<div class="stats">
+    <a class="stat" href="{{ url_for('list_shipments') }}">
+        <span class="stat-value">{{ stats.shipments }}</span>
+        <span class="stat-label">Shipments</span>
+    </a>
+    <a class="stat" href="{{ url_for('list_customers') }}">
+        <span class="stat-value">{{ stats.customers }}</span>
+        <span class="stat-label">Customers</span>
+    </a>
+    <a class="stat" href="{{ url_for('list_facilities') }}">
+        <span class="stat-value">{{ stats.facilities }}</span>
+        <span class="stat-label">Facilities</span>
+    </a>
+    <div class="stat">
+        <span class="stat-value">{{ stats.trips_on_road }}</span>
+        <span class="stat-label">Trips on the road</span>
+    </div>
+    <div class="stat">
+        <span class="stat-value">{{ stats.open_claims }}</span>
+        <span class="stat-label">Open claims</span>
+    </div>
+</div>
+
+<h2 class="section-title">Quick actions</h2>
+<div class="actions-row">
+    <a class="btn" href="{{ url_for('add_shipment') }}">+ New shipment</a>
+    <a class="btn btn-ghost" href="{{ url_for('add_customer') }}">+ New customer</a>
+</div>
+{% endblock %}

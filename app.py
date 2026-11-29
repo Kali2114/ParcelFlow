@@ -14,7 +14,18 @@ app.secret_key = os.getenv("FLASK_SECRET_KEY")
 
 @app.route("/")
 def index():
-    return "Hello World"
+    connection = get_connection()
+    with connection.cursor() as cursor:
+        cursor.execute("""SELECT
+            (SELECT COUNT(*) FROM customers) AS customers,
+            (SELECT COUNT(*) FROM shipments) AS shipments,
+            (SELECT COUNT(*) FROM facilities) AS facilities,
+            (SELECT COUNT(*) FROM trips WHERE arrival_date IS NULL) AS trips_on_road,
+            (SELECT COUNT(*) FROM claims
+             WHERE status IN ('new', 'pending')) AS open_claims""")
+        stats = cursor.fetchone()
+    connection.close()
+    return flask.render_template("index.html", stats=stats)
 
 
 @app.route("/facilities")

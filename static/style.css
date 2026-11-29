@@ -192,3 +192,32 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1p
 
 .form h2 { font-size: 1rem; margin: 0; color: var(--muted); font-weight: 600; }
 .hint { color: var(--muted); font-size: 0.9em; margin: 0; }
+
+/* home page */
+.hero { margin-bottom: 1.75rem; }
+.hero h1 { margin: 0 0 0.35rem; font-size: 1.9rem; color: var(--accent); }
+.hero p { margin: 0; color: var(--muted); max-width: 60ch; }
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+.stat {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 1.1rem 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface, var(--bg));
+    color: var(--text);
+    text-decoration: none;
+}
+a.stat:hover { border-color: var(--accent); }
+.stat-value { font-size: 1.9rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stat-label { color: var(--muted); font-size: 0.9rem; }
+
+.section-title { font-size: 1rem; color: var(--muted); margin: 0 0 0.75rem; font-weight: 600; }
+.actions-row { display: flex; gap: 0.75rem; flex-wrap: wrap; }
