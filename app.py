@@ -472,3 +472,43 @@ def delete_vehicle(vehicle_id):
         {1451: "Can't delete: this vehicle has trips"},
     )
     return flask.redirect(flask.url_for("list_vehicles"))
+
+
+@app.route("/reports/r3")
+def report_r3():
+    date_from = flask.request.args.get("date_from")
+    date_to = flask.request.args.get("date_to")
+    if not date_from:
+        date_from = "2026-11-01"
+    if not date_to:
+        date_to = "2026-11-30"
+    if date_from > date_to:
+        date_from, date_to = date_to, date_from
+    connection = get_connection()
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """SELECT c.customer_id, c.name, c.email,
+                            c.customer_type FROM customers c
+                            LEFT JOIN shipments s
+                            ON s.sender_id = c.customer_id
+                            AND s.shipping_date BETWEEN %s AND %s
+                            WHERE s.shipment_id IS NULL ORDER BY c.name""",
+                (date_from, date_to),
+            )
+            report = cursor.fetchall()
+            cursor.execute("""SELECT f.facility_id, f.name, f.facility_type, f.city
+                            FROM facilities f WHERE NOT EXISTS (
+                                SELECT 1 FROM employees e WHERE
+                                e.facility_id = f.facility_id)
+                            """)
+            empty_facilities = cursor.fetchall()
+    finally:
+        connection.close()
+    return flask.render_template(
+        "report_r3.html",
+        report=report,
+        date_from=date_from,
+        date_to=date_to,
+        empty_facilities=empty_facilities,
+    )

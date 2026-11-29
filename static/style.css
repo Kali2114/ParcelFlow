@@ -251,3 +251,8 @@ a.stat:hover { border-color: var(--accent); }
 .filters label { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.85rem; color: var(--muted); }
 .filters select { min-width: 180px; }
 .filter-actions { display: flex; gap: 0.5rem; }
+
+/* reports */
+.report-desc { margin: -0.5rem 0 1rem; }
+.report-section { margin-top: 2.5rem; }
+.page-head h2 { margin: 0; font-size: 1.25rem; }
