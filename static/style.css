@@ -256,3 +256,4 @@ a.stat:hover { border-color: var(--accent); }
 .report-desc { margin: -0.5rem 0 1rem; }
 .report-section { margin-top: 2.5rem; }
 .page-head h2 { margin: 0; font-size: 1.25rem; }
+tfoot th { border-bottom: 0; border-top: 1px solid var(--border); color: var(--text); }

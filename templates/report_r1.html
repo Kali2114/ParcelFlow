@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}R1 · Top senders{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>Top senders</h1>
+    <span class="count">{{ report|length }} senders</span>
+</div>
+
+<p class="hint report-desc">
+    Shipments, revenue and average weight per sender
+    (<span class="mono">GROUP BY</span> over 3 tables, <span class="mono">COUNT / SUM / AVG</span>,
+    filtered by <span class="mono">HAVING</span>).
+</p>
+
+<form method="get" class="filters card">
+    <label>
+        Min. shipments
+        <input type="number" name="min_count" min="1" step="1" value="{{ min_count }}">
+    </label>
+    <div class="filter-actions">
+        <button type="submit" class="btn">Run report</button>
+        <a class="btn btn-ghost" href="{{ url_for('report_r1') }}">Reset</a>
+    </div>
+</form>
+
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Sender</th>
+                <th>Email</th>
+                <th>Origin</th>
+                <th class="right">Shipments</th>
+                <th class="right">Revenue</th>
+                <th class="right">Avg weight</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in report %}
+            <tr>
+                <td class="num">{{ loop.index }}</td>
+                <td><strong>{{ r.name }}</strong></td>
+                <td>{{ r.email }}</td>
+                <td>
+                    <span class="badge {{ 'badge-hub' if r.origin_name.startswith('HUB_') else 'badge-branch' }}">
+                        {{ r.origin_name }}
+                    </span>
+                </td>
+                <td class="right num">{{ r.shipment_count }}</td>
+                <td class="right num">{{ r.total_price }} zł</td>
+                <td class="right num">{{ r.avg_weight }} kg</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7" class="empty">No sender reaches this number of shipments.</td></tr>
+            {% endfor %}
+        </tbody>
+        {% if report %}
+        <tfoot>
+            <tr>
+                <th colspan="4">Total</th>
+                <th class="right">{{ report|sum(attribute='shipment_count') }}</th>
+                <th class="right">{{ report|sum(attribute='total_price') }} zł</th>
+                <th></th>
+            </tr>
+        </tfoot>
+        {% endif %}
+    </table>
+</div>
+{% endblock %}

@@ -512,3 +512,33 @@ def report_r3():
         date_to=date_to,
         empty_facilities=empty_facilities,
     )
+
+
+@app.route("/reports/r1")
+def report_r1():
+    min_count = flask.request.args.get("min_count", 1, type=int)
+    connection = get_connection()
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """SELECT c.customer_id, c.name, c.email,
+                o.name AS origin_name,
+                COUNT(s.shipment_id) AS shipment_count,
+                SUM(s.price) AS total_price,
+                ROUND(AVG(s.weight_kg), 2) AS avg_weight
+                FROM shipments s
+                JOIN facilities o ON s.origin_facility_id = o.facility_id
+                JOIN customers c ON s.sender_id = c.customer_id
+                GROUP BY c.customer_id, c.name, c.email, o.name
+                HAVING (shipment_count >= %s)
+                ORDER BY shipment_count DESC, total_price DESC""",
+                (min_count,),
+            )
+            report = cursor.fetchall()
+    finally:
+        connection.close()
+    return flask.render_template(
+        "report_r1.html",
+        report=report,
+        min_count=min_count,
+    )
