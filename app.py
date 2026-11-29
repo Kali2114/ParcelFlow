@@ -153,6 +153,24 @@ def get_shipment_form_data():
     )
 
 
+def get_form_choices():
+    connection = get_connection()
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT customer_id, name FROM customers ORDER BY name")
+        customers = cursor.fetchall()
+        cursor.execute("SELECT facility_id, name FROM facilities ORDER BY name")
+        facilities = cursor.fetchall()
+    connection.close()
+    return customers, facilities
+
+
+def flash_shipment_error(e, action):
+    if e.args[0] in (1048, 3819):
+        flask.flash("Weight must be between 0.1 and 100 kg", "error")
+    else:
+        flask.flash(f"Could not {action} shipment", "error")
+
+
 @app.route("/shipments/new", methods=["GET", "POST"])
 def add_shipment():
     if flask.request.method == "POST":
@@ -179,26 +197,53 @@ def add_shipment():
                 flask.flash(
                     f"Shipment {new_tracking_number} successfully added", "success"
                 )
-        except pymysql.err.IntegrityError as e:
-            if e.args[0] == 1048:
-                flask.flash("Weight must be between 0.1 and 100 kg", "error")
-            else:
-                flask.flash("Could not add shipment", "error")
-        except pymysql.err.OperationalError as e:
-            if e.args[0] == 3819:
-                flask.flash("Weight must be between 0.1 and 100 kg", "error")
-            else:
-                flask.flash("Could not add shipment", "error")
+        except (pymysql.err.IntegrityError, pymysql.err.OperationalError) as e:
+            flash_shipment_error(e, "add")
+        finally:
+            connection.close()
+        return flask.redirect(flask.url_for("list_shipments"))
+    customers, facilities = get_form_choices()
+    return flask.render_template(
+        "shipment_form.html", customers=customers, facilities=facilities
+    )
+
+
+@app.route("/shipments/<int:shipment_id>/edit", methods=["GET", "POST"])
+def edit_shipment(shipment_id):
+    if flask.request.method == "POST":
+        connection = get_connection()
+        data = get_shipment_form_data()
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """UPDATE shipments SET receiver_first_name = %s,
+                receiver_last_name = %s, receiver_phone_number = %s,
+                receiver_street = %s, receiver_postal_code = %s,
+                receiver_city = %s, sender_id = %s, destination_facility_id = %s,
+                origin_facility_id = %s, weight_kg = %s, cod = %s,
+                price = (SELECT price FROM weight_tariffs WHERE %s
+                BETWEEN weight_from AND weight_to)
+                WHERE shipment_id = %s""",
+                    data + (data[9], shipment_id),
+                )
+                connection.commit()
+                flask.flash("Shipment successfully updated", "success")
+        except (pymysql.err.IntegrityError, pymysql.err.OperationalError) as e:
+            flash_shipment_error(e, "edit")
         finally:
             connection.close()
         return flask.redirect(flask.url_for("list_shipments"))
     connection = get_connection()
     with connection.cursor() as cursor:
-        cursor.execute("SELECT customer_id, name from customers ORDER BY name")
-        customers = cursor.fetchall()
-        cursor.execute("""SELECT facility_id, name from facilities ORDER BY name""")
-        facilities = cursor.fetchall()
+        cursor.execute("SELECT * FROM shipments WHERE shipment_id = %s", (shipment_id,))
+        shipment = cursor.fetchone()
     connection.close()
+    if shipment is None:
+        flask.abort(404)
+    customers, facilities = get_form_choices()
     return flask.render_template(
-        "shipment_form.html", customers=customers, facilities=facilities
+        "shipment_form.html",
+        customers=customers,
+        facilities=facilities,
+        shipment=shipment,
     )
