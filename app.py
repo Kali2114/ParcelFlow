@@ -320,7 +320,41 @@ def trip_details(trip_id):
             (trip_id,),
         )
         shipments = cursor.fetchall()
+        cursor.execute(
+            """SELECT shipment_id, tracking_number
+            FROM shipments
+            WHERE shipment_id NOT IN (
+                SELECT shipment_id FROM trip_shipments WHERE trip_id = %s
+            ) ORDER BY shipment_id""",
+            (trip_id,),
+        )
+        available = cursor.fetchall()
     connection.close()
     if trip is None:
         flask.abort(404)
-    return flask.render_template("trip_details.html", trip=trip, shipments=shipments)
+    return flask.render_template(
+        "trip_details.html", trip=trip, shipments=shipments, available=available
+    )
+
+
+@app.route("/trips/<int:trip_id>/shipments/add", methods=["POST"])
+def add_trip_shipment(trip_id):
+    shipment_id = flask.request.form.get("shipment_id")
+    modify_row(
+        "INSERT INTO trip_shipments (trip_id, shipment_id) VALUES (%s, %s)",
+        (trip_id, shipment_id),
+        "Shipment successfully added",
+        {1062: "This shipment is already on this trip"},
+    )
+    return flask.redirect(flask.url_for("trip_details", trip_id=trip_id))
+
+
+@app.route("/trips/<int:trip_id>/shipments/<int:shipment_id>/remove", methods=["POST"])
+def remove_trip_shipment(trip_id, shipment_id):
+    modify_row(
+        "DELETE FROM trip_shipments WHERE trip_id = %s AND shipment_id = %s",
+        (trip_id, shipment_id),
+        "Shipment successfully removed",
+        {},
+    )
+    return flask.redirect(flask.url_for("trip_details", trip_id=trip_id))

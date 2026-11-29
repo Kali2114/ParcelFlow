@@ -27,6 +27,15 @@
 </div>
 
 <h2 class="section-title">Shipments on this trip ({{ shipments | length }})</h2>
+<form method="post" action="{{ url_for('add_trip_shipment', trip_id=trip.trip_id) }}" class="add-row">
+    <select name="shipment_id" required>
+        <option value="" disabled selected>Add a shipment to this trip…</option>
+        {% for a in available %}
+        <option value="{{ a.shipment_id }}">#{{ a.shipment_id }} · {{ a.tracking_number }}</option>
+        {% endfor %}
+    </select>
+    <button type="submit" class="btn">Add to trip</button>
+</form>
 <div class="table-wrap">
     <table>
         <thead>
@@ -47,7 +56,12 @@
                 <td>{{ s.receiver_first_name }} {{ s.receiver_last_name }}</td>
                 <td>{{ s.receiver_city }}</td>
                 <td class="num right">{{ s.weight_kg }} kg</td>
-                <td class="row-actions"><!-- Remove button goes here --></td>
+                <td class="row-actions">
+                    <form method="post" action="{{ url_for('remove_trip_shipment', trip_id=trip.trip_id, shipment_id=s.shipment_id) }}" class="inline-form"
+                          onsubmit="return confirm('Remove shipment {{ s.tracking_number }} from this trip?');">
+                        <button type="submit" class="btn btn-danger btn-small">Remove</button>
+                    </form>
+                </td>
             </tr>
             {% else %}
             <tr><td colspan="6" class="empty">No shipments on this trip yet.</td></tr>
