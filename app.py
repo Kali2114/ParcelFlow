@@ -136,19 +136,49 @@ def delete_customer(customer_id):
 
 @app.route("/shipments")
 def list_shipments():
-    connection = get_connection()
-    with connection.cursor() as cursor:
-        cursor.execute("""SELECT s.shipment_id, s.tracking_number,
+    sort_columns = {
+        "date": "s.shipping_date",
+        "weight": "s.weight_kg",
+        "price": "s.price",
+    }
+    origin = flask.request.args.get("origin")
+    sender = flask.request.args.get("sender")
+    sql = """SELECT s.shipment_id, s.tracking_number,
         s.shipping_date, s.receiver_first_name, s.receiver_last_name,
         s.weight_kg, s.price, s.cod,c.name AS sender_name,
         o.name AS origin_name, d.name AS destination_name FROM shipments s
         JOIN customers c ON s.sender_id = c.customer_id
         JOIN facilities o ON s.origin_facility_id = o.facility_id
-        JOIN facilities d ON s.destination_facility_id = d.facility_id
-        ORDER BY s.shipping_date DESC""")
+        JOIN facilities d ON s.destination_facility_id = d.facility_id"""
+    conditions, params = [], []
+    if origin:
+        conditions.append("s.origin_facility_id = %s")
+        params.append(origin)
+    if sender:
+        conditions.append("s.sender_id = %s")
+        params.append(sender)
+    if conditions:
+        sql += " WHERE " + " AND ".join(conditions)
+    sort = flask.request.args.get("sort")
+    direction = flask.request.args.get("dir")
+    column = sort_columns.get(sort, "s.shipping_date")
+    if direction == "asc":
+        direction = "ASC"
+    else:
+        direction = "DESC"
+    sql += f" ORDER BY {column} {direction}, s.shipment_id"
+    connection = get_connection()
+    with connection.cursor() as cursor:
+        cursor.execute(sql, params)
         shipments = cursor.fetchall()
     connection.close()
-    return flask.render_template("shipments.html", shipments=shipments)
+    customers, facilities = get_form_choices()
+    return flask.render_template(
+        "shipments.html",
+        shipments=shipments,
+        customers=customers,
+        facilities=facilities,
+    )
 
 
 def get_shipment_form_data():
