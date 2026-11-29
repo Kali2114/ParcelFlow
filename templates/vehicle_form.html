@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% set editing = vehicle is defined and vehicle.vehicle_id is defined %}
+{% set v = vehicle if vehicle is defined else {} %}
+
+{% block title %}{{ 'Edit vehicle' if editing else 'New vehicle' }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>{{ 'Edit vehicle ' ~ v.plate_number if editing else 'New vehicle' }}</h1>
+    <a class="link-muted" href="{{ url_for('list_vehicles') }}">← Back to vehicles</a>
+</div>
+
+<form method="post" class="card form">
+    <fieldset class="radio-row">
+        <legend>Type</legend>
+        <label>
+            <input type="radio" name="vehicle_type" value="truck"
+                   {{ 'checked' if v.get('vehicle_type', 'truck') == 'truck' }} required>
+            Truck
+        </label>
+        <label>
+            <input type="radio" name="vehicle_type" value="van"
+                   {{ 'checked' if v.get('vehicle_type') == 'van' }}>
+            Van
+        </label>
+    </fieldset>
+
+    <div class="grid">
+        <label>Plate number
+            <input name="plate_number" maxlength="10" placeholder="WI 1234A" required value="{{ v.get('plate_number', '') }}">
+        </label>
+        <label>Model
+            <input name="model" maxlength="100" placeholder="Volvo FH 460" required value="{{ v.get('model', '') }}">
+        </label>
+        <label>Capacity (kg)
+            <input name="capacity_kg" type="number" step="0.01" min="0.01" required value="{{ v.get('capacity_kg', '') }}">
+        </label>
+        <label>Base facility
+            <select name="base_facility_id" required>
+                <option value="" disabled {{ 'selected' if not editing }}>Choose a facility…</option>
+                {% for f in facilities %}
+                <option value="{{ f.facility_id }}" {{ 'selected' if f.facility_id == v.get('base_facility_id') }}>{{ f.name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+    </div>
+
+    <div class="actions">
+        <button type="submit" class="btn">{{ 'Save changes' if editing else 'Add vehicle' }}</button>
+        <a class="btn btn-ghost" href="{{ url_for('list_vehicles') }}">Cancel</a>
+    </div>
+</form>
+{% endblock %}

@@ -18,6 +18,8 @@
                class="{{ 'active' if request.endpoint == 'list_shipments' }}">Shipments</a>
             <a href="{{ url_for('list_trips') }}"
                class="{{ 'active' if request.endpoint == 'list_trips' }}">Trips</a>
+            <a href="{{ url_for('list_vehicles') }}"
+               class="{{ 'active' if request.endpoint == 'list_vehicles' }}">Vehicles</a>
         </nav>
     </header>
 

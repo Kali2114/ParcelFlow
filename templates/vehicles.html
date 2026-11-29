@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}Vehicles{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>Vehicles</h1>
+    <span class="count">{{ vehicles|length }} total</span>
+    <a class="btn" href="{{ url_for('add_vehicle') }}">+ Add vehicle</a>
+</div>
+
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Plate</th>
+                <th>Type</th>
+                <th>Model</th>
+                <th class="right">Capacity</th>
+                <th>Base</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for v in vehicles %}
+            <tr>
+                <td class="num">{{ v.vehicle_id }}</td>
+                <td class="mono"><strong>{{ v.plate_number }}</strong></td>
+                <td><span class="badge badge-{{ v.vehicle_type }}">{{ v.vehicle_type }}</span></td>
+                <td>{{ v.model }}</td>
+                <td class="num right">{{ '{:,.0f}'.format(v.capacity_kg).replace(',', ' ') }} kg</td>
+                <td><span class="badge badge-{{ 'hub' if v.base_name.startswith('HUB_') else 'branch' }}">{{ v.base_name }}</span></td>
+                <td class="row-actions">
+                    <a class="btn btn-ghost btn-small" href="{{ url_for('edit_vehicle', vehicle_id=v.vehicle_id) }}">Edit</a>
+                    <form method="post" action="{{ url_for('delete_vehicle', vehicle_id=v.vehicle_id) }}" class="inline-form"
+                          onsubmit="return confirm('Delete vehicle {{ v.plate_number }}?');">
+                        <button type="submit" class="btn btn-danger btn-small">Delete</button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7" class="empty">No vehicles yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

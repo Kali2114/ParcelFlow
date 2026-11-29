@@ -236,3 +236,5 @@ a.stat:hover { border-color: var(--accent); }
 .facts dd { margin: 0.15rem 0 0; font-weight: 600; }
 .add-row { display: flex; gap: 0.75rem; margin-bottom: 1rem; flex-wrap: wrap; }
 .add-row select { min-width: 260px; }
+.badge-truck { color: var(--accent); background: var(--accent-soft); }
+.badge-van { color: var(--muted); background: var(--bg); }

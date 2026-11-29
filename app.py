@@ -358,3 +358,87 @@ def remove_trip_shipment(trip_id, shipment_id):
         {},
     )
     return flask.redirect(flask.url_for("trip_details", trip_id=trip_id))
+
+
+@app.route("/vehicles")
+def list_vehicles():
+    connection = get_connection()
+    with connection.cursor() as cursor:
+        cursor.execute("""SELECT v.vehicle_id, v.plate_number, v.vehicle_type,
+        v.model, v.capacity_kg, f.name AS base_name FROM vehicles v
+        JOIN facilities f ON v.base_facility_id = f.facility_id
+        ORDER BY v.vehicle_id DESC""")
+        vehicles = cursor.fetchall()
+    connection.close()
+    return flask.render_template("vehicles.html", vehicles=vehicles)
+
+
+def get_vehicle_form_data():
+    form = flask.request.form
+    return (
+        form.get("plate_number"),
+        form.get("vehicle_type"),
+        form.get("model"),
+        form.get("capacity_kg"),
+        form.get("base_facility_id"),
+    )
+
+
+@app.route("/vehicles/new", methods=["GET", "POST"])
+def add_vehicle():
+    if flask.request.method == "POST":
+        data = get_vehicle_form_data()
+        modify_row(
+            """INSERT INTO vehicles (plate_number, vehicle_type,
+        model, capacity_kg, base_facility_id)
+        VALUES (%s, %s, %s, %s, %s)""",
+            data,
+            "Vehicle successfully added",
+            {
+                1062: "Plate number already exists",
+                3819: "Capacity must be greater than 0",
+            },
+        )
+        return flask.redirect(flask.url_for("list_vehicles"))
+    _, facilities = get_form_choices()
+    return flask.render_template("vehicle_form.html", facilities=facilities)
+
+
+@app.route("/vehicles/<int:vehicle_id>/edit", methods=["GET", "POST"])
+def edit_vehicle(vehicle_id):
+    if flask.request.method == "POST":
+        modify_row(
+            """UPDATE vehicles SET plate_number = %s, vehicle_type = %s,
+         model = %s, capacity_kg = %s, base_facility_id = %s WHERE vehicle_id = %s""",
+            get_vehicle_form_data() + (vehicle_id,),
+            "Vehicle successfully updated",
+            {
+                1062: "Plate number already exists",
+                3819: "Capacity must be greater than 0",
+            },
+        )
+        return flask.redirect(flask.url_for("list_vehicles"))
+    connection = get_connection()
+    with connection.cursor() as cursor:
+        cursor.execute(
+            """SELECT * FROM vehicles WHERE vehicle_id = %s""", (vehicle_id,)
+        )
+        vehicle = cursor.fetchone()
+    connection.close()
+    if vehicle is None:
+        flask.abort(404)
+    _, facilities = get_form_choices()
+    return flask.render_template(
+        "vehicle_form.html", vehicle=vehicle, facilities=facilities
+    )
+
+
+@app.route("/vehicles/<int:vehicle_id>/delete", methods=["POST"])
+def delete_vehicle(vehicle_id):
+    modify_row(
+        """DELETE FROM vehicles WHERE vehicle_id = %s""",
+        (vehicle_id,),
+        "Vehicle successfully deleted",
+        {1451: "Can't delete: this vehicle has trips"},
+    )
+    return flask.redirect(flask.url_for("list_vehicles"))
