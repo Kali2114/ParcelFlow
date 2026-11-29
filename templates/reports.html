@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Reports{% endblock %}
+
+{% block content %}
+{% set reports = [
+    {"code": "R1", "endpoint": "report_r1", "title": "Top senders",
+     "desc": "Shipments, revenue and average weight per sender.",
+     "tech": "GROUP BY · COUNT / SUM / AVG · HAVING", "param": "min. shipments"},
+    {"code": "R2", "endpoint": None, "title": "Above-average customers",
+     "desc": "Customers who spent more than the average customer.",
+     "tech": "subquery · two-level aggregation", "param": None},
+    {"code": "R3", "endpoint": "report_r3", "title": "Missing links",
+     "desc": "Customers with no shipments in a period, facilities with no staff.",
+     "tech": "LEFT JOIN … IS NULL · NOT EXISTS", "param": "date from / to"},
+    {"code": "R4", "endpoint": None, "title": "Latest scan per parcel",
+     "desc": "Where every shipment was seen last.",
+     "tech": "correlated subquery · CASE · COALESCE", "param": "event type"},
+    {"code": "R5", "endpoint": None, "title": "Vehicle utilisation",
+     "desc": "How full the vehicles run on their trips.",
+     "tech": "CTE (WITH) · ROUND · CASE", "param": "vehicle type"},
+] %}
+
+<div class="page-head">
+    <h1>Reports</h1>
+    <span class="count">{{ reports|selectattr("endpoint")|list|length }} of {{ reports|length }} ready</span>
+</div>
+
+<div class="report-grid">
+    {% for r in reports %}
+        {% if r.endpoint %}
+        <a class="report-card" href="{{ url_for(r.endpoint) }}">
+        {% else %}
+        <div class="report-card is-soon">
+        {% endif %}
+            <div class="report-card-head">
+                <span class="badge badge-branch">{{ r.code }}</span>
+                {% if not r.endpoint %}<span class="badge badge-person">soon</span>{% endif %}
+            </div>
+            <h2>{{ r.title }}</h2>
+            <p>{{ r.desc }}</p>
+            <p class="mono report-tech">{{ r.tech }}</p>
+            {% if r.param %}<p class="hint">Parameter: {{ r.param }}</p>{% endif %}
+        {% if r.endpoint %}</a>{% else %}</div>{% endif %}
+    {% endfor %}
+</div>
+{% endblock %}

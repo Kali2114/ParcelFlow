@@ -20,8 +20,8 @@
                class="{{ 'active' if request.endpoint == 'list_trips' }}">Trips</a>
             <a href="{{ url_for('list_vehicles') }}"
                class="{{ 'active' if request.endpoint == 'list_vehicles' }}">Vehicles</a>
-            <a href="{{ url_for('report_r3') }}"
-               class="{{ 'active' if request.endpoint and request.endpoint.startswith('report') }}">Reports</a>
+            <a href="{{ url_for('list_reports') }}"
+               class="{{ 'active' if request.endpoint and (request.endpoint == 'list_reports' or request.endpoint.startswith('report_')) }}">Reports</a>
         </nav>
     </header>
 

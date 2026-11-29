@@ -474,6 +474,11 @@ def delete_vehicle(vehicle_id):
     return flask.redirect(flask.url_for("list_vehicles"))
 
 
+@app.route("/reports")
+def list_reports():
+    return flask.render_template("reports.html")
+
+
 @app.route("/reports/r3")
 def report_r3():
     date_from = flask.request.args.get("date_from")
