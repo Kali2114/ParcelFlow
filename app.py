@@ -55,20 +55,15 @@ def get_customer_form_data():
     )
 
 
-def modify_customer(sql, params, success_message):
+def modify_row(sql, params, success_message, error_messages):
     connection = get_connection()
     try:
         with connection.cursor() as cursor:
             cursor.execute(sql, params)
         connection.commit()
         flask.flash(success_message, "success")
-    except pymysql.err.IntegrityError as e:
-        if e.args[0] == 1451:
-            flask.flash("Customer has shipment", "error")
-        else:
-            flask.flash("A customer with this email or NIP already exists", "error")
-    except pymysql.err.OperationalError:
-        flask.flash("Persons can't have a NIP, companies must have one", "error")
+    except pymysql.MySQLError as e:
+        flask.flash(error_messages.get(e.args[0], "Operation failed"), "error")
     finally:
         connection.close()
 
@@ -76,12 +71,16 @@ def modify_customer(sql, params, success_message):
 @app.route("/customers/new", methods=["GET", "POST"])
 def add_customer():
     if flask.request.method == "POST":
-        modify_customer(
+        modify_row(
             """INSERT INTO customers (name, customer_type, email,
             phone, nip, street, city, postal_code)
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s)""",
             get_customer_form_data(),
             "Customer successfully added",
+            {
+                1062: "A customer with this email or NIP already exists",
+                3819: "Persons can't have a NIP, companies must have one",
+            },
         )
         return flask.redirect(flask.url_for("list_customers"))
     return flask.render_template("customer_form.html")
@@ -90,12 +89,16 @@ def add_customer():
 @app.route("/customers/<int:customer_id>/edit", methods=["GET", "POST"])
 def edit_customer(customer_id):
     if flask.request.method == "POST":
-        modify_customer(
+        modify_row(
             """UPDATE customers SET name = %s, customer_type = %s, email = %s,
             phone = %s, nip = %s, street = %s, city = %s, postal_code = %s
             WHERE customer_id = %s""",
             get_customer_form_data() + (customer_id,),
             "Customer successfully updated",
+            {
+                1062: "A customer with this email or NIP already exists",
+                3819: "Persons can't have a NIP, companies must have one",
+            },
         )
         return flask.redirect(flask.url_for("list_customers"))
 
@@ -111,10 +114,11 @@ def edit_customer(customer_id):
 
 @app.route("/customers/<int:customer_id>/delete", methods=["POST"])
 def delete_customer(customer_id):
-    modify_customer(
+    modify_row(
         "DELETE FROM customers WHERE customer_id = %s",
         (customer_id,),
         "Customer successfully deleted",
+        {1451: "Can't delete: this customer has shipments"},
     )
     return flask.redirect(flask.url_for("list_customers"))
 
@@ -247,3 +251,14 @@ def edit_shipment(shipment_id):
         facilities=facilities,
         shipment=shipment,
     )
+
+
+@app.route("/shipments/<int:shipment_id>/delete", methods=["POST"])
+def delete_shipment(shipment_id):
+    modify_row(
+        "DELETE FROM shipments WHERE shipment_id = %s",
+        (shipment_id,),
+        "Shipment successfully deleted",
+        {1451: "Can't delete: shipment has scans, trips or claims."},
+    )
+    return flask.redirect(flask.url_for("list_shipments"))
