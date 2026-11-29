@@ -273,3 +273,54 @@ def delete_shipment(shipment_id):
         {1451: "Can't delete: shipment has scans, trips or claims."},
     )
     return flask.redirect(flask.url_for("list_shipments"))
+
+
+@app.route("/trips")
+def list_trips():
+    connection = get_connection()
+    with connection.cursor() as cursor:
+        cursor.execute("""SELECT t.trip_id, t.departure_date,
+        t.arrival_date, v.plate_number,
+        CONCAT(e.first_name, ' ', e.last_name) AS driver_name,
+        o.name AS origin_name, d.name AS destination_name
+        FROM trips t JOIN vehicles v ON t.vehicle_id = v.vehicle_id
+        JOIN employees e ON t.driver_id = e.employee_id
+        JOIN facilities d ON t.destination_facility_id = d.facility_id
+        JOIN facilities o ON t.origin_facility_id = o.facility_id
+        ORDER BY t.departure_date DESC""")
+        trips = cursor.fetchall()
+    connection.close()
+    return flask.render_template("trips.html", trips=trips)
+
+
+@app.route("/trips/<int:trip_id>")
+def trip_details(trip_id):
+    connection = get_connection()
+    with connection.cursor() as cursor:
+        cursor.execute(
+            """SELECT t.trip_id, t.departure_date,
+            t.arrival_date, v.plate_number,
+            CONCAT(e.first_name, ' ', e.last_name) AS driver_name,
+            o.name AS origin_name, d.name AS destination_name,
+            v.capacity_kg
+            FROM trips t JOIN vehicles v ON t.vehicle_id = v.vehicle_id
+            JOIN employees e ON t.driver_id = e.employee_id
+            JOIN facilities d ON t.destination_facility_id = d.facility_id
+            JOIN facilities o ON t.origin_facility_id = o.facility_id
+            WHERE t.trip_id = %s""",
+            (trip_id,),
+        )
+        trip = cursor.fetchone()
+        cursor.execute(
+            """SELECT s.shipment_id, s.tracking_number,
+            s.receiver_first_name, s.receiver_last_name,
+            s.receiver_city, s.weight_kg FROM trip_shipments ts
+            JOIN shipments s ON s.shipment_id = ts.shipment_id
+            WHERE ts.trip_id = %s""",
+            (trip_id,),
+        )
+        shipments = cursor.fetchall()
+    connection.close()
+    if trip is None:
+        flask.abort(404)
+    return flask.render_template("trip_details.html", trip=trip, shipments=shipments)

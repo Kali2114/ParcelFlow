@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% set total_kg = shipments | sum(attribute='weight_kg') %}
+
+{% block title %}Trip {{ trip.trip_id }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>Trip #{{ trip.trip_id }}</h1>
+    {% if not trip.arrival_date %}<span class="badge badge-road">on the road</span>{% endif %}
+    <a class="link-muted" href="{{ url_for('list_trips') }}">← Back to trips</a>
+</div>
+
+<div class="card trip-info">
+    <div class="trip-route">
+        <span class="badge badge-{{ 'hub' if trip.origin_name.startswith('HUB_') else 'branch' }}">{{ trip.origin_name }}</span>
+        <span class="arrow">→</span>
+        <span class="badge badge-{{ 'hub' if trip.destination_name.startswith('HUB_') else 'branch' }}">{{ trip.destination_name }}</span>
+    </div>
+    <dl class="facts">
+        <div><dt>Vehicle</dt><dd class="mono">{{ trip.plate_number }}</dd></div>
+        <div><dt>Driver</dt><dd>{{ trip.driver_name }}</dd></div>
+        <div><dt>Departure</dt><dd>{{ trip.departure_date.strftime('%Y-%m-%d %H:%M') }}</dd></div>
+        <div><dt>Arrival</dt><dd>{{ trip.arrival_date.strftime('%Y-%m-%d %H:%M') if trip.arrival_date else '—' }}</dd></div>
+        <div><dt>Load</dt><dd>{{ '%.2f' | format(total_kg) }} / {{ trip.capacity_kg }} kg</dd></div>
+    </dl>
+</div>
+
+<h2 class="section-title">Shipments on this trip ({{ shipments | length }})</h2>
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Tracking</th>
+                <th>Receiver</th>
+                <th>City</th>
+                <th class="right">Weight</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for s in shipments %}
+            <tr>
+                <td class="num">{{ s.shipment_id }}</td>
+                <td class="mono">{{ s.tracking_number }}</td>
+                <td>{{ s.receiver_first_name }} {{ s.receiver_last_name }}</td>
+                <td>{{ s.receiver_city }}</td>
+                <td class="num right">{{ s.weight_kg }} kg</td>
+                <td class="row-actions"><!-- Remove button goes here --></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="empty">No shipments on this trip yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

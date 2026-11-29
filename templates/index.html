@@ -21,10 +21,10 @@
         <span class="stat-value">{{ stats.facilities }}</span>
         <span class="stat-label">Facilities</span>
     </a>
-    <div class="stat">
+    <a class="stat" href="{{ url_for('list_trips') }}">
         <span class="stat-value">{{ stats.trips_on_road }}</span>
         <span class="stat-label">Trips on the road</span>
-    </div>
+    </a>
     <div class="stat">
         <span class="stat-value">{{ stats.open_claims }}</span>
         <span class="stat-label">Open claims</span>
