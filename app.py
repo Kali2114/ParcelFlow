@@ -581,3 +581,41 @@ def report_r2():
         report=report,
         average=average,
     )
+
+
+@app.route("/reports/r4")
+def report_r4():
+    event = flask.request.args.get("event")
+    sql = """SELECT se.shipment_id, et.code AS event_code,
+              COALESCE(f.name, 'Courier') AS location, se.scan_date,
+              s.tracking_number, CASE et.code
+              WHEN 'delivery' THEN 'Delivered'
+              WHEN 'refusal' THEN 'Refused'
+              ELSE 'In transit' END AS status
+              FROM scan_events se
+              JOIN shipments s ON se.shipment_id = s.shipment_id
+              JOIN event_types et ON se.event_type_id = et.event_type_id
+              LEFT JOIN facilities f ON se.facility_id = f.facility_id
+              WHERE
+              se.scan_date = (SELECT MAX(x.scan_date) FROM scan_events x
+              WHERE se.shipment_id = x.shipment_id)"""
+    params = []
+    if event:
+        sql += " AND et.code = %s"
+        params.append(event)
+    sql += " ORDER BY se.scan_date DESC"
+    connection = get_connection()
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute(sql, params)
+            report = cursor.fetchall()
+            cursor.execute("SELECT code FROM event_types ORDER BY event_type_id")
+            event_types = cursor.fetchall()
+    finally:
+        connection.close()
+    return flask.render_template(
+        "report_r4.html",
+        report=report,
+        event_types=event_types,
+        event=event,
+    )

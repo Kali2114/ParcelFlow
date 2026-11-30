@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}R4 · Latest scan per parcel{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>Latest scan per parcel</h1>
+    <span class="count">{{ report|length }} parcels</span>
+</div>
+
+<p class="hint report-desc">
+    The most recent scan of every shipment
+    (<span class="mono">correlated subquery</span> with <span class="mono">MAX(scan_date)</span>,
+    <span class="mono">COALESCE</span> for scans outside a facility, <span class="mono">CASE</span> for the status).
+</p>
+
+{% if event_types is defined %}
+<form method="get" class="filters card">
+    <label>
+        Last event
+        <select name="event">
+            <option value="">All events</option>
+            {% for e in event_types %}
+            <option value="{{ e.code }}" {{ 'selected' if e.code == event }}>{{ e.code }}</option>
+            {% endfor %}
+        </select>
+    </label>
+    <div class="filter-actions">
+        <button type="submit" class="btn">Run report</button>
+        <a class="btn btn-ghost" href="{{ url_for('report_r4') }}">Reset</a>
+    </div>
+</form>
+{% endif %}
+
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Tracking</th>
+                <th>Last event</th>
+                <th>Location</th>
+                <th>Scanned at</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in report %}
+            <tr>
+                <td class="num">{{ r.shipment_id }}</td>
+                <td class="mono">{{ r.tracking_number }}</td>
+                <td>{{ r.event_code }}</td>
+                <td>
+                    {% if r.location and r.location.startswith('HUB_') %}
+                    <span class="badge badge-hub">{{ r.location }}</span>
+                    {% elif r.location and r.location.startswith('BR_') %}
+                    <span class="badge badge-branch">{{ r.location }}</span>
+                    {% else %}
+                    <span class="badge badge-person">{{ r.location }}</span>
+                    {% endif %}
+                </td>
+                <td class="num">{{ r.scan_date.strftime('%Y-%m-%d %H:%M') if r.scan_date else '' }}</td>
+                <td>
+                    <span class="badge status-{{ (r.status or '')|lower|replace(' ', '-') }}">{{ r.status }}</span>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="empty">No parcel matches this filter.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

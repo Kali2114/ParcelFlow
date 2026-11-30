@@ -280,3 +280,6 @@ a.report-card:hover { border-color: var(--accent); }
 .report-card p { margin: 0; }
 .report-tech { color: var(--muted); font-size: 0.8rem; }
 .report-stats { margin-bottom: 1.25rem; }
+.status-delivered { color: var(--ok); background: var(--ok-soft); }
+.status-refused { color: var(--err); background: var(--err-soft); }
+.status-in-transit { color: var(--hub); background: var(--hub-soft); }

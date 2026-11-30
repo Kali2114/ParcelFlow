@@ -13,7 +13,7 @@
     {"code": "R3", "endpoint": "report_r3", "title": "Missing links",
      "desc": "Customers with no shipments in a period, facilities with no staff.",
      "tech": "LEFT JOIN … IS NULL · NOT EXISTS", "param": "date from / to"},
-    {"code": "R4", "endpoint": None, "title": "Latest scan per parcel",
+    {"code": "R4", "endpoint": "report_r4", "title": "Latest scan per parcel",
      "desc": "Where every shipment was seen last.",
      "tech": "correlated subquery · CASE · COALESCE", "param": "event type"},
     {"code": "R5", "endpoint": None, "title": "Vehicle utilisation",
