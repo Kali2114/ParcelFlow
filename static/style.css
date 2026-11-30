@@ -279,3 +279,4 @@ a.report-card:hover { border-color: var(--accent); }
 .report-card h2 { margin: 0; font-size: 1.1rem; }
 .report-card p { margin: 0; }
 .report-tech { color: var(--muted); font-size: 0.8rem; }
+.report-stats { margin-bottom: 1.25rem; }

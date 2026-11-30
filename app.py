@@ -547,3 +547,37 @@ def report_r1():
         report=report,
         min_count=min_count,
     )
+
+
+@app.route("/reports/r2")
+def report_r2():
+    connection = get_connection()
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("""SELECT c.customer_id, c.name, SUM(s.price)
+                AS total_spent FROM shipments s
+                JOIN customers c ON s.sender_id = c.customer_id
+                GROUP BY c.customer_id, c.name
+                HAVING total_spent > (
+                    SELECT AVG(total_price)
+                    FROM (
+                        SELECT sender_id, SUM(price) AS total_price FROM shipments
+                        GROUP BY sender_id
+                    ) AS per_customer
+                )
+                ORDER BY total_spent DESC""")
+            report = cursor.fetchall()
+            cursor.execute(""" SELECT ROUND(AVG(total_price), 2) AS avg_spent
+                    FROM (
+                        SELECT sender_id, SUM(price) AS total_price FROM shipments
+                        GROUP BY sender_id
+                    ) AS per_customer
+                """)
+            average = cursor.fetchone()["avg_spent"]
+    finally:
+        connection.close()
+    return flask.render_template(
+        "report_r2.html",
+        report=report,
+        average=average,
+    )
