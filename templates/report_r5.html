@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}R5 · Vehicle utilisation{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>Vehicle utilisation</h1>
+    <span class="count">{{ report|length }} vehicles</span>
+</div>
+
+<p class="hint report-desc">
+    How hard every vehicle works: trips, total and average load
+    (<span class="mono">WITH</span> in two stages: load per trip → stats per vehicle,
+    <span class="mono">LEFT JOIN</span> keeps idle vehicles, <span class="mono">CASE</span> for the status).
+</p>
+
+{% if vehicle_type is defined %}
+<form method="get" class="filters card">
+    <label>
+        Vehicle type
+        <select name="type">
+            <option value="">All types</option>
+            <option value="truck" {{ 'selected' if vehicle_type == 'truck' }}>truck</option>
+            <option value="van" {{ 'selected' if vehicle_type == 'van' }}>van</option>
+        </select>
+    </label>
+    <div class="filter-actions">
+        <button type="submit" class="btn">Run report</button>
+        <a class="btn btn-ghost" href="{{ url_for('report_r5') }}">Reset</a>
+    </div>
+</form>
+{% endif %}
+
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>Plate</th>
+                <th>Type</th>
+                <th class="right">Capacity</th>
+                <th class="right">Trips</th>
+                <th class="right">Total load</th>
+                <th class="right">Avg load</th>
+                <th class="right">Max load</th>
+                <th class="right">Avg % of capacity</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for v in report %}
+            <tr>
+                <td class="mono"><strong>{{ v.plate_number }}</strong></td>
+                <td><span class="badge badge-{{ v.vehicle_type }}">{{ v.vehicle_type }}</span></td>
+                <td class="right num">{{ "{:,.0f}".format(v.capacity_kg).replace(",", " ") ~ ' kg' if v.capacity_kg is defined and v.capacity_kg is not none else '—' }}</td>
+                <td class="right num">{{ v.trips_count }}</td>
+                <td class="right num">{{ v.total_kg ~ ' kg' if v.total_kg is not none else '—' }}</td>
+                <td class="right num">{{ v.avg_load ~ ' kg' if v.avg_load is not none else '—' }}</td>
+                <td class="right num">{{ v.max_load ~ ' kg' if v.max_load is not none else '—' }}</td>
+                <td class="right num">{{ v.capacity_pct ~ ' %' if v.capacity_pct is not none else '—' }}</td>
+                <td><span class="badge status-{{ (v.status or '')|lower }}">{{ v.status }}</span></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="9" class="empty">No vehicles of this type.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

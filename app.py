@@ -619,3 +619,51 @@ def report_r4():
         event_types=event_types,
         event=event,
     )
+
+
+@app.route("/reports/r5")
+def report_r5():
+    vehicle_type = flask.request.args.get("type")
+    sql = """WITH trip_load AS (
+                SELECT t.trip_id, t.vehicle_id, SUM(s.weight_kg) AS load_kg
+                FROM trips t
+                JOIN trip_shipments ts ON t.trip_id = ts.trip_id
+                JOIN shipments s ON s.shipment_id = ts.shipment_id
+                GROUP BY t.trip_id, t.vehicle_id
+            ),
+            vehicle_stats AS (
+                SELECT vehicle_id, COUNT(*) AS trips_count,
+                    SUM(load_kg) AS total_kg,
+                    ROUND(AVG(load_kg), 2) AS avg_load,
+                    MAX(load_kg) AS max_load
+                FROM trip_load
+                GROUP BY vehicle_id
+            )
+            SELECT v.vehicle_id, v.plate_number, v.vehicle_type, v.capacity_kg,
+                COALESCE(vs.trips_count, 0) AS trips_count,
+                vs.total_kg, vs.avg_load, vs.max_load,
+                ROUND(vs.avg_load / v.capacity_kg * 100, 2) AS capacity_pct,
+                CASE
+                    WHEN COALESCE(vs.trips_count, 0) = 0 THEN 'Idle'
+                    WHEN vs.trips_count < 5 THEN 'Low'
+                    ELSE 'Busy'
+                END AS status
+            FROM vehicles v
+            LEFT JOIN vehicle_stats vs ON vs.vehicle_id = v.vehicle_id"""
+    params = []
+    if vehicle_type in ("truck", "van"):
+        sql += " WHERE v.vehicle_type = %s"
+        params.append(vehicle_type)
+    sql += " ORDER BY trips_count DESC, v.plate_number"
+    connection = get_connection()
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute(sql, params)
+            report = cursor.fetchall()
+    finally:
+        connection.close()
+    return flask.render_template(
+        "report_r5.html",
+        report=report,
+        vehicle_type=vehicle_type,
+    )

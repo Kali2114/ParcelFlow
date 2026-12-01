@@ -283,3 +283,6 @@ a.report-card:hover { border-color: var(--accent); }
 .status-delivered { color: var(--ok); background: var(--ok-soft); }
 .status-refused { color: var(--err); background: var(--err-soft); }
 .status-in-transit { color: var(--hub); background: var(--hub-soft); }
+.status-busy { color: var(--ok); background: var(--ok-soft); }
+.status-low { color: var(--hub); background: var(--hub-soft); }
+.status-idle { color: var(--muted); background: var(--bg); }
