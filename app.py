@@ -217,7 +217,9 @@ def get_form_choices():
 
 
 def flash_shipment_error(e, action):
-    if e.args[0] in (1048, 3819):
+    if "employee_id" in e.args[1]:
+        flask.flash("No courier at the origin facility, shipment not created", "error")
+    elif e.args[0] in (1048, 3819):
         flask.flash("Weight must be between 0.1 and 100 kg", "error")
     else:
         flask.flash(f"Could not {action} shipment", "error")
@@ -245,11 +247,22 @@ def add_shipment():
                                 weight_from AND weight_to))""",
                     data + (new_tracking_number, data[9]),
                 )
+                new_id = cursor.lastrowid
+                cursor.execute(
+                    """
+                    INSERT INTO scan_events (shipment_id, event_type_id,
+                     employee_id, facility_id, scan_date)
+                    VALUES (%s, 1, (SELECT employee_id FROM employees WHERE facility_id
+                    = %s AND role = 'courier' LIMIT 1), NULL, NOW())
+                    """,
+                    (new_id, data[8]),
+                )
                 connection.commit()
                 flask.flash(
                     f"Shipment {new_tracking_number} successfully added", "success"
                 )
         except (pymysql.err.IntegrityError, pymysql.err.OperationalError) as e:
+            connection.rollback()
             flash_shipment_error(e, "add")
         finally:
             connection.close()
