@@ -286,3 +286,5 @@ a.report-card:hover { border-color: var(--accent); }
 .status-busy { color: var(--ok); background: var(--ok-soft); }
 .status-low { color: var(--hub); background: var(--hub-soft); }
 .status-idle { color: var(--muted); background: var(--bg); }
+.filters .search { flex: 1 1 260px; }
+.filters .search input { width: 100%; }

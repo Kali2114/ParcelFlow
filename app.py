@@ -43,13 +43,20 @@ def list_facilities():
 
 @app.route("/customers")
 def list_customers():
+    q = flask.request.args.get("q")
+    params = []
+    sql = """SELECT customer_id, customer_type, name,
+        nip, email, phone, city FROM customers"""
+    if q:
+        sql += " WHERE name LIKE %s"
+        params.append("%" + q + "%")
+    sql += " ORDER BY name"
     connection = get_connection()
     with connection.cursor() as cursor:
-        cursor.execute("""SELECT customer_id, customer_type, name,
-        nip, email, phone, city FROM customers ORDER BY name""")
+        cursor.execute(sql, params)
         data = cursor.fetchall()
     connection.close()
-    return flask.render_template("customers.html", customers=data)
+    return flask.render_template("customers.html", customers=data, q=q)
 
 
 def get_customer_form_data():

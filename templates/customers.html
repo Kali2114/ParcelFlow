@@ -5,9 +5,20 @@
 {% block content %}
 <div class="page-head">
     <h1>Customers</h1>
-    <span class="count">{{ customers|length }} total</span>
+    <span class="count">{{ customers|length }} {{ 'found' if q else 'total' }}</span>
     <a class="btn" href="{{ url_for('add_customer') }}">+ Add customer</a>
 </div>
+
+<form method="get" class="filters card">
+    <label class="search">
+        Search
+        <input type="search" name="q" value="{{ q or '' }}" placeholder="Name or part of it, e.g. kow">
+    </label>
+    <div class="filter-actions">
+        <button type="submit" class="btn">Search</button>
+        {% if q %}<a class="btn btn-ghost" href="{{ url_for('list_customers') }}">Clear</a>{% endif %}
+    </div>
+</form>
 
 <div class="table-wrap">
     <table>
@@ -42,7 +53,7 @@
                 </td>
             </tr>
             {% else %}
-            <tr><td colspan="8" class="empty">No customers yet.</td></tr>
+            <tr><td colspan="8" class="empty">{{ 'No customer matches "' ~ q ~ '".' if q else 'No customers yet.' }}</td></tr>
             {% endfor %}
         </tbody>
     </table>
