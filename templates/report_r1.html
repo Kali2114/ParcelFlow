@@ -36,6 +36,7 @@
                 <th class="right">Shipments</th>
                 <th class="right">Revenue</th>
                 <th class="right">Avg weight</th>
+                <th>First shipment</th>
             </tr>
         </thead>
         <tbody>
@@ -52,9 +53,10 @@
                 <td class="right num">{{ r.shipment_count }}</td>
                 <td class="right num">{{ r.total_price }} zł</td>
                 <td class="right num">{{ r.avg_weight }} kg</td>
+                <td class="num">{{ r.first_shipment }}</td>
             </tr>
             {% else %}
-            <tr><td colspan="7" class="empty">No sender reaches this number of shipments.</td></tr>
+            <tr><td colspan="8" class="empty">No sender reaches this number of shipments.</td></tr>
             {% endfor %}
         </tbody>
         {% if report %}
@@ -63,6 +65,7 @@
                 <th colspan="4">Total</th>
                 <th class="right">{{ report|sum(attribute='shipment_count') }}</th>
                 <th class="right">{{ report|sum(attribute='total_price') }} zł</th>
+                <th></th>
                 <th></th>
             </tr>
         </tfoot>

@@ -21,6 +21,7 @@ def index():
             (SELECT COUNT(*) FROM shipments) AS shipments,
             (SELECT COUNT(*) FROM facilities) AS facilities,
             (SELECT COUNT(*) FROM trips WHERE arrival_date IS NULL) AS trips_on_road,
+            (SELECT COUNT(*) FROM trips WHERE arrival_date IS NOT NULL) AS trips_done,
             (SELECT COUNT(*) FROM claims
              WHERE status IN ('new', 'pending')) AS open_claims""")
         stats = cursor.fetchone()
@@ -48,7 +49,8 @@ def list_customers():
     sql = """SELECT customer_id, customer_type, name,
         nip, email, phone, city FROM customers"""
     if q:
-        sql += " WHERE name LIKE %s"
+        sql += " WHERE name LIKE %s OR email LIKE %s"
+        params.append("%" + q + "%")
         params.append("%" + q + "%")
     sql += " ORDER BY name"
     connection = get_connection()
@@ -550,7 +552,8 @@ def report_r1():
                 o.name AS origin_name,
                 COUNT(s.shipment_id) AS shipment_count,
                 SUM(s.price) AS total_price,
-                ROUND(AVG(s.weight_kg), 2) AS avg_weight
+                ROUND(AVG(s.weight_kg), 2) AS avg_weight,
+                DATE(MIN(s.shipping_date)) AS first_shipment
                 FROM shipments s
                 JOIN facilities o ON s.origin_facility_id = o.facility_id
                 JOIN customers c ON s.sender_id = c.customer_id
@@ -608,6 +611,7 @@ def report_r4():
     event = flask.request.args.get("event")
     sql = """SELECT se.shipment_id, et.code AS event_code,
               COALESCE(f.name, 'Courier') AS location, se.scan_date,
+              DATEDIFF(NOW(), se.scan_date) AS days_ago,
               s.tracking_number, CASE et.code
               WHEN 'delivery' THEN 'Delivered'
               WHEN 'refusal' THEN 'Refused'

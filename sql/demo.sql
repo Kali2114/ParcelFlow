@@ -13,9 +13,11 @@ EXPLAIN SELECT * FROM shipments WHERE receiver_city = 'Siedlce';
 DROP INDEX idx_shipments_receiver_city ON shipments;
 DESCRIBE shipments;
 
--- 4. GRANT / REVOKE: take DELETE away from the app user, show it, give it back
-SHOW GRANTS FOR 'parcelflowapp'@'%';
-REVOKE DELETE ON parcelflow.* FROM 'parcelflowapp'@'%';
-SHOW GRANTS FOR 'parcelflowapp'@'%';
-GRANT DELETE ON parcelflow.* TO 'parcelflowapp'@'%';
-SHOW GRANTS FOR 'parcelflowapp'@'%';
+-- 4. GRANT / REVOKE on a separate test account (the app account is not touched)
+DROP USER IF EXISTS 'parcelflow_test'@'%';
+CREATE USER 'parcelflow_test'@'%' IDENTIFIED BY 'test123';
+GRANT SELECT, DELETE ON parcelflow.* TO 'parcelflow_test'@'%';
+SHOW GRANTS FOR 'parcelflow_test'@'%';
+REVOKE DELETE ON parcelflow.* FROM 'parcelflow_test'@'%';
+SHOW GRANTS FOR 'parcelflow_test'@'%';
+DROP USER 'parcelflow_test'@'%';
